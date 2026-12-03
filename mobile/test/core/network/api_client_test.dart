@@ -8,10 +8,14 @@ import 'package:pz_mobile/core/network/api_exception.dart';
 void main() {
   late _StubAdapter adapter;
 
-  Dio client({Future<String?> Function()? readAccessToken}) {
+  Dio client({
+    Future<String?> Function()? readAccessToken,
+    Future<void> Function(String)? onTokenRejected,
+  }) {
     final dio = createApiClient(
       baseUrl: 'https://example.test/api',
       readAccessToken: readAccessToken,
+      onTokenRejected: onTokenRejected,
     );
     adapter = _StubAdapter();
     dio.httpClientAdapter = adapter;
@@ -57,6 +61,25 @@ void main() {
 
     await dio.get<void>('https://other.test/trips');
     expect(adapter.lastRequest!.headers['Authorization'], isNull);
+  });
+
+  test('only authenticated 401 responses report the sent token', () async {
+    final rejected = <String>[];
+    final dio = client(
+      readAccessToken: () async => 'active',
+      onTokenRejected: (token) async => rejected.add(token),
+    );
+    adapter.statusCode = 401;
+    await expectLater(dio.get<void>('/trips'), throwsA(isA<ApiException>()));
+    await expectLater(
+      dio.post<void>(
+        '/auth/login',
+        options: Options(extra: {'requiresAuth': false}),
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    expect(adapter.lastRequest!.headers['Authorization'], isNull);
+    expect(rejected, ['active']);
   });
 
   test('normalizes token source errors before sending the request', () async {

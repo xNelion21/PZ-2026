@@ -1,11 +1,16 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/register_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
+import '../core/auth/auth_session.dart';
 import 'app_routes.dart';
 
-GoRouter createAppRouter({String initialLocation = AppRoutes.login}) {
+GoRouter createAppRouter({
+  required AuthSession session,
+  String initialLocation = AppRoutes.login,
+}) {
   var hasPlayedAuthTrail = false;
   bool claimAuthTrailAnimation() {
     if (hasPlayedAuthTrail) return false;
@@ -15,6 +20,16 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.login}) {
 
   return GoRouter(
     initialLocation: initialLocation,
+    refreshListenable: session,
+    redirect: (context, state) {
+      final path = state.matchedLocation;
+      final public = path == AppRoutes.login || path == AppRoutes.register;
+      if (session.token == null && !public) return AppRoutes.login;
+      if (session.token != null && (public || path == '/')) {
+        return AppRoutes.dashboard;
+      }
+      return null;
+    },
     routes: [
       GoRoute(path: '/', redirect: (context, state) => AppRoutes.login),
       GoRoute(
@@ -28,7 +43,21 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.login}) {
       ),
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (context, state) => const DashboardScreen(),
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          reverseTransitionDuration: Duration.zero,
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (MediaQuery.disableAnimationsOf(context)) return child;
+            return FadeTransition(
+              opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+              child: child,
+            );
+          },
+          child: const DashboardScreen(),
+        ),
       ),
     ],
   );

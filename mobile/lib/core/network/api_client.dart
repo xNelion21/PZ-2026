@@ -8,6 +8,7 @@ const configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 Dio createApiClient({
   String baseUrl = configuredApiBaseUrl,
   Future<String?> Function()? readAccessToken,
+  Future<void> Function(String token)? onTokenRejected,
 }) {
   final baseUri = Uri.tryParse(baseUrl.trim());
   if (baseUri == null ||
@@ -31,7 +32,9 @@ Dio createApiClient({
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
-        if (readAccessToken != null && options.uri.origin == baseUri.origin) {
+        if (readAccessToken != null &&
+            options.uri.origin == baseUri.origin &&
+            options.extra['requiresAuth'] != false) {
           final token = (await readAccessToken())?.trim();
           if (token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
@@ -39,8 +42,22 @@ Dio createApiClient({
         }
         handler.next(options);
       },
-      onError: (error, handler) =>
-          handler.next(error is ApiException ? error : ApiException(error)),
+      onError: (error, handler) async {
+        final request = error.requestOptions;
+        final authorization = request.headers['Authorization'];
+        if (error.response?.statusCode == 401 &&
+            request.uri.origin == baseUri.origin &&
+            request.extra['requiresAuth'] != false &&
+            authorization is String &&
+            authorization.startsWith('Bearer ')) {
+          try {
+            await onTokenRejected?.call(authorization.substring(7));
+          } on Exception {
+            // Preserve the HTTP error if device storage is unavailable.
+          }
+        }
+        handler.next(error is ApiException ? error : ApiException(error));
+      },
     ),
   );
   return dio;
