@@ -25,7 +25,7 @@ public class RoutingService {
                 .collect(Collectors.joining(";"));
 
         OsrmResponse response = restClient.get()
-                .uri("/route/v1/driving/{coords}?overview=full&geometries=geojson", coordinatesParam)
+                .uri("/route/v1/driving/{coords}?overview=simplified&geometries=geojson", coordinatesParam)
                 .accept(MediaType.APPLICATION_JSON)
                 .retrieve()
                 .body(OsrmResponse.class);
