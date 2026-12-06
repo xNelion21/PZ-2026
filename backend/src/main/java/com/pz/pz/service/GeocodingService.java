@@ -18,8 +18,8 @@ public class GeocodingService {
                 .retrieve()
                 .body(ApiResponse.class);
 
-        if (response == null) {
-            throw new IllegalArgumentException("Could not get country code for given coordinates");
+        if (response == null || response.address == null) {
+            return null;
         }
 
         return response.address.country_code.toUpperCase();
