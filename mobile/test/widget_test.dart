@@ -100,6 +100,18 @@ void main() {
     await restored.restore();
     expect(restored.token, session.token);
     restored.dispose();
+    expect(find.text('Mapa podróży'), findsOneWidget);
+    await tester.tap(find.text('Dziennik').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Dziennik podróży'), findsOneWidget);
+    await tester.tap(find.text('Dodaj'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dodaj podróż'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Dziennik podróży'), findsOneWidget);
+    await tester.tap(find.byTooltip('Moje konto'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Wyloguj się'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
@@ -218,7 +230,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(attempts, 2);
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.text('Konto utworzone. Możesz się zalogować.'), findsOneWidget);
+      expect(
+        find.text('Konto utworzone. Możesz się zalogować.'),
+        findsOneWidget,
+      );
       expect(session.token, isNull);
     },
   );
