@@ -25,6 +25,7 @@ public class TripService {
     private final TripRepository tripRepository;
     private final UserRepository userRepository;
     private final TripMapper tripMapper;
+    private final GeocodingService geocodingService;
 
     @Transactional(readOnly = true)
     public List<TripSummaryResponseDto> getUserTrips(Long userId) {
@@ -130,11 +131,13 @@ public class TripService {
                 throw new IllegalArgumentException("Duplicate orderIndex in points: " + index);
             }
 
+            String countryCode = geocodingService.getCountryCode(pointDto.getLatitude(), pointDto.getLongitude());
+
             TripPoint point = TripPoint.builder()
                     .name(pointDto.getName())
                     .latitude(pointDto.getLatitude())
                     .longitude(pointDto.getLongitude())
-                    .countryCode(pointDto.getCountryCode())
+                    .countryCode(countryCode)
                     .orderIndex(index)
                     .trip(trip)
                     .build();
