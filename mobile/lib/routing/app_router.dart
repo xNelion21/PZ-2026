@@ -56,7 +56,11 @@ GoRouter createAppRouter({
               child: child,
             );
           },
-          child: const DashboardScreen(),
+          child: DashboardScreen(
+            section: DashboardSection.fromName(
+              state.uri.queryParameters['tab'],
+            ),
+          ),
         ),
       ),
     ],
