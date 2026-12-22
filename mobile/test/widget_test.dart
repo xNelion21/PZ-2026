@@ -22,11 +22,58 @@ void main() {
     addTearDown(session.dispose);
     final client = Dio();
     final loginResponse = Completer<void>();
+    var removedBerlin = false;
     final expiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
     final payload = base64Url.encode(utf8.encode(jsonEncode({'exp': expiry})));
     client.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (options.path == '/api/trips') {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: [
+                  if (!removedBerlin)
+                    {'id': 1, 'title': 'Berlin', 'startDate': '2025-11-02'},
+                  {'id': 2, 'title': 'Legnica', 'startDate': '2026-03-10'},
+                  {'id': 3, 'title': 'Opole', 'startDate': '2026-02-01'},
+                  {'id': 4, 'title': 'Sopot', 'startDate': '2026-01-15'},
+                ],
+              ),
+            );
+            return;
+          }
+          if (options.path == '/api/trips/1') {
+            if (options.method == 'DELETE') {
+              removedBerlin = true;
+              handler.resolve(
+                Response(requestOptions: options, statusCode: 204),
+              );
+            } else {
+              handler.resolve(
+                Response(
+                  requestOptions: options,
+                  data: {
+                    'id': 1,
+                    'title': 'Berlin',
+                    'startDate': '2025-11-02',
+                    'points': [
+                      {'orderIndex': 1, 'name': 'Berlin'},
+                      {'orderIndex': 0, 'name': 'Poznań'},
+                    ],
+                    'segments': [
+                      {
+                        'fromPointOrderIndex': 0,
+                        'toPointOrderIndex': 1,
+                        'transportType': 'TRAIN',
+                      },
+                    ],
+                  },
+                ),
+              );
+            }
+            return;
+          }
           await loginResponse.future;
           expect(options.path, '/api/auth/login');
           expect(options.data, {
@@ -101,9 +148,39 @@ void main() {
     expect(restored.token, session.token);
     restored.dispose();
     expect(find.text('Mapa podróży'), findsOneWidget);
+    expect(find.text('Legnica'), findsOneWidget);
+    expect(find.text('Opole'), findsOneWidget);
+    expect(find.text('Sopot'), findsOneWidget);
+    expect(find.text('Berlin'), findsNothing);
     await tester.tap(find.text('Dziennik').last);
     await tester.pumpAndSettle();
     expect(find.text('Dziennik podróży'), findsOneWidget);
+    expect(find.text('Berlin'), findsOneWidget);
+    await tester.tap(find.text('Berlin'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('Poznań')).dy,
+      lessThan(tester.getCenter(find.text('Pociąg')).dy),
+    );
+    expect(
+      tester.getCenter(find.text('Pociąg')).dy,
+      lessThan(tester.getCenter(find.text('Berlin').last).dy),
+    );
+    expect(find.text('Pociąg'), findsOneWidget);
+    final deleteTrip = find.text('Usuń podróż');
+    await tester.ensureVisible(deleteTrip);
+    await tester.tap(deleteTrip);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anuluj'));
+    await tester.pumpAndSettle();
+    expect(removedBerlin, isFalse);
+    await tester.tap(deleteTrip);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Usuń'));
+    await tester.pumpAndSettle();
+    expect(removedBerlin, isTrue);
+    expect(find.text('Dziennik podróży'), findsOneWidget);
+    expect(find.text('Berlin'), findsNothing);
     await tester.tap(find.text('Dodaj'));
     await tester.pumpAndSettle();
     expect(find.text('Dodaj podróż'), findsOneWidget);

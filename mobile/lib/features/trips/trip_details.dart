@@ -1,0 +1,50 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/network/api_client_provider.dart';
+import 'trip_summary.dart';
+
+typedef TripStop = ({int order, String name, String? country});
+typedef TripLeg = ({int from, int to, String transport});
+
+class TripDetails {
+  const TripDetails(this.summary, this.description, this.stops, this.legs);
+
+  final TripSummary summary;
+  final String? description;
+  final List<TripStop> stops;
+  final List<TripLeg> legs;
+
+  factory TripDetails.fromJson(Map<String, dynamic> json) {
+    final stops = [
+      for (final p in (json['points'] as List).cast<Map<String, dynamic>>())
+        (
+          order: p['orderIndex'] as int,
+          name: p['name'] as String,
+          country: p['countryCode'] as String?,
+        ),
+    ]..sort((a, b) => a.order.compareTo(b.order));
+    final legs = [
+      for (final s in (json['segments'] as List).cast<Map<String, dynamic>>())
+        (
+          from: s['fromPointOrderIndex'] as int,
+          to: s['toPointOrderIndex'] as int,
+          transport: s['transportType'] as String,
+        ),
+    ]..sort((a, b) => a.from.compareTo(b.from));
+    return TripDetails(
+      TripSummary.fromJson(json),
+      json['description'] as String?,
+      stops,
+      legs,
+    );
+  }
+}
+
+final tripDetailsProvider = FutureProvider.autoDispose.family<TripDetails, int>(
+  (ref, id) async {
+    final response = await ref
+        .watch(apiClientProvider)
+        .get<Map<String, dynamic>>('/api/trips/$id');
+    return TripDetails.fromJson(response.data!);
+  },
+);
