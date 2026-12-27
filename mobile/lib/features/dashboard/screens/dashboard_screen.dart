@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/auth/auth_session.dart';
 import '../../../routing/app_routes.dart';
+import '../../trips/trip_list.dart';
 
 enum DashboardSection {
   map('Mapa', 'Mapa podróży', Icons.map_outlined),
@@ -101,9 +102,9 @@ class DashboardScreen extends ConsumerWidget {
                       Image.asset(
                         'assets/dashboard/europe.png',
                         width: double.infinity,
-                        height: (MediaQuery.sizeOf(context).height * .39).clamp(
-                          230,
-                          365,
+                        height: (MediaQuery.sizeOf(context).height * .28).clamp(
+                          150,
+                          245,
                         ),
                         fit: BoxFit.cover,
                         semanticLabel: 'Mapa poglądowa Europy',
@@ -130,30 +131,33 @@ class DashboardScreen extends ConsumerWidget {
                       header: true,
                       child: Text(
                         'Ostatnie podróże',
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
                 ],
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: gutter),
-                  child: Text(
-                    switch (section) {
-                      DashboardSection.map =>
-                        'Tu pojawią się wpisy z dziennika.',
-                      DashboardSection.trips =>
-                        'Lista podróży nie jest jeszcze dostępna.',
-                      DashboardSection.add =>
-                        'Formularz podróży nie jest jeszcze dostępny.',
-                      DashboardSection.stats =>
-                        'Statystyki nie są jeszcze dostępne.',
-                      DashboardSection.discover =>
-                        'Katalog profili nie jest jeszcze dostępny.',
-                    },
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  child:
+                      section == DashboardSection.map ||
+                          section == DashboardSection.trips
+                      ? TripList(recent: section == DashboardSection.map)
+                      : Text(
+                          switch (section) {
+                            DashboardSection.add =>
+                              'Formularz podróży nie jest jeszcze dostępny.',
+                            DashboardSection.stats =>
+                              'Statystyki nie są jeszcze dostępne.',
+                            DashboardSection.discover =>
+                              'Katalog profili nie jest jeszcze dostępny.',
+                            _ => '',
+                          },
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                 ),
               ],
             ),
