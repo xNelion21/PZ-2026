@@ -1,10 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/network/api_client_provider.dart';
 import 'trip_summary.dart';
 
-typedef TripStop = ({int order, String name, String? country});
+typedef TripStop = ({
+  int order,
+  String name,
+  String? country,
+  LatLng? position,
+});
 typedef TripLeg = ({int from, int to, String transport});
+
+LatLng? readPosition(Map<String, dynamic> json) {
+  final lat = json['latitude'];
+  final lng = json['longitude'];
+  if (lat is num && lng is num && lat.abs() <= 90 && lng.abs() <= 180) {
+    return LatLng(lat.toDouble(), lng.toDouble());
+  }
+  return null;
+}
 
 class TripDetails {
   const TripDetails(this.summary, this.description, this.stops, this.legs);
@@ -21,6 +36,7 @@ class TripDetails {
           order: p['orderIndex'] as int,
           name: p['name'] as String,
           country: p['countryCode'] as String?,
+          position: readPosition(p),
         ),
     ]..sort((a, b) => a.order.compareTo(b.order));
     final legs = [

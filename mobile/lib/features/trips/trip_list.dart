@@ -8,6 +8,7 @@ import 'trip_summary.dart';
 
 class TripList extends ConsumerStatefulWidget {
   const TripList({super.key, required this.recent});
+  static const recentLimit = 3;
   final bool recent;
 
   @override
@@ -40,7 +41,7 @@ class _TripListState extends ConsumerState<TripList> {
             final years = trips.map((trip) => trip.start.year).toSet();
             final year = years.contains(selectedYear) ? selectedYear : null;
             final visible = widget.recent
-                ? trips.take(3)
+                ? trips.take(TripList.recentLimit)
                 : trips.where(
                     (trip) => year == null || trip.start.year == year,
                   );
