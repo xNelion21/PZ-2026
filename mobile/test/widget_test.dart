@@ -12,10 +12,58 @@ import 'package:pz_mobile/app.dart';
 import 'package:pz_mobile/features/auth/screens/login_screen.dart';
 import 'package:pz_mobile/features/auth/screens/register_screen.dart';
 import 'package:pz_mobile/features/dashboard/screens/dashboard_screen.dart';
+import 'package:pz_mobile/features/trips/trip_summary.dart';
+import 'package:pz_mobile/core/theme/app_theme.dart';
 import 'package:pz_mobile/routing/app_router.dart';
 import 'package:pz_mobile/routing/app_routes.dart';
 
 void main() {
+  testWidgets('Dashboard fits three complete recent rows above navigation', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+    addTearDown(tester.view.reset);
+    for (final size in [const Size(393, 873), const Size(360, 640)]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tripsProvider.overrideWith(
+              (_) => [
+                for (final title in [
+                  'Podróż w planach',
+                  'Spacer po Wrocławiu',
+                  'Z Legnicy na Majorkę',
+                  'Berlin',
+                ])
+                  TripSummary(1, title, DateTime(2026, 12, 10), null),
+              ],
+            ),
+          ],
+          child: MaterialApp(
+            theme: appTheme(),
+            home: const DashboardScreen(section: DashboardSection.map),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Zobacz wszystkie'), findsOneWidget);
+      final last = find.widgetWithText(ListTile, 'Z Legnicy na Majorkę');
+      expect(
+        tester.getBottomLeft(last).dy,
+        closeTo(tester.getTopLeft(find.byType(NavigationBar)).dy, 1),
+      );
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .maxScrollExtent,
+        0,
+      );
+    }
+  });
+
   testWidgets('Auth navigation supports links and system back', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     final session = AuthSession(const FlutterSecureStorage());
@@ -59,7 +107,7 @@ void main() {
                     'startDate': '2025-11-02',
                     'points': [
                       {'orderIndex': 1, 'name': 'Berlin'},
-                      {'orderIndex': 0, 'name': 'Poznań'},
+                      {'orderIndex': 0, 'name': 'Poznań', 'countryCode': 'PL'},
                     ],
                     'segments': [
                       {
@@ -152,7 +200,7 @@ void main() {
     expect(find.text('Opole'), findsOneWidget);
     expect(find.text('Sopot'), findsOneWidget);
     expect(find.text('Berlin'), findsNothing);
-    await tester.tap(find.text('Dziennik').last);
+    await tester.tap(find.text('Zobacz wszystkie'));
     await tester.pumpAndSettle();
     expect(find.text('Dziennik podróży'), findsOneWidget);
     expect(find.text('Berlin'), findsOneWidget);
@@ -167,6 +215,8 @@ void main() {
       lessThan(tester.getCenter(find.text('Berlin').last).dy),
     );
     expect(find.text('Pociąg'), findsOneWidget);
+    expect(find.text('PL'), findsOneWidget);
+    expect(find.image(const AssetImage('assets/flags/pl.png')), findsOneWidget);
     final deleteTrip = find.text('Usuń podróż');
     await tester.ensureVisible(deleteTrip);
     await tester.tap(deleteTrip);
@@ -181,6 +231,12 @@ void main() {
     expect(removedBerlin, isTrue);
     expect(find.text('Dziennik podróży'), findsOneWidget);
     expect(find.text('Berlin'), findsNothing);
+    await tester.tap(find.text('Mapa').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Ostatnie podróże'), findsOneWidget);
+    expect(find.text('Zobacz wszystkie'), findsNothing);
+    await tester.tap(find.text('Dziennik').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dodaj'));
     await tester.pumpAndSettle();
     expect(find.text('Dodaj podróż'), findsOneWidget);

@@ -67,6 +67,12 @@ ThemeData appTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: paper,
       foregroundColor: green,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Onest',
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
       elevation: 0,
       scrolledUnderElevation: 0,
       toolbarHeight: 56,

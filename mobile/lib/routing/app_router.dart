@@ -5,6 +5,8 @@ import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/register_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../core/auth/auth_session.dart';
+import '../features/trips/trip_map.dart';
+import '../features/trips/trip_details.dart';
 import '../features/trips/trip_details_screen.dart';
 import 'app_routes.dart';
 
@@ -53,6 +55,17 @@ GoRouter createAppRouter({
                 : null,
             builder: (_, state) =>
                 TripDetailsScreen(id: int.parse(state.pathParameters['id']!)),
+            routes: [
+              GoRoute(
+                path: 'map',
+                builder: (_, state) => TripMapScreen(
+                  id: int.parse(state.pathParameters['id']!),
+                  initialLeg: state.extra is TripLeg
+                      ? state.extra as TripLeg
+                      : null,
+                ),
+              ),
+            ],
           ),
         ],
         pageBuilder: (context, state) => CustomTransitionPage<void>(

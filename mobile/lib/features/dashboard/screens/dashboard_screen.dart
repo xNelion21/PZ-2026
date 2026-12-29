@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../routing/app_routes.dart';
 import '../../trips/trip_list.dart';
+import '../../trips/trip_summary.dart';
 
 enum DashboardSection {
   map('Mapa', 'Mapa podróży', Icons.map_outlined),
@@ -44,6 +45,13 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final gutter = MediaQuery.sizeOf(context).width <= 355 ? 20.0 : 24.0;
+    final showAll =
+        section == DashboardSection.map &&
+        ref.watch(
+          tripsProvider.select(
+            (trips) => (trips.asData?.value.length ?? 0) > TripList.recentLimit,
+          ),
+        );
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -51,8 +59,8 @@ class DashboardScreen extends ConsumerWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 488),
-            child: ListView(
-              padding: const EdgeInsets.only(top: 12, bottom: 24),
+            child: _DashboardBody(
+              fitMap: section == DashboardSection.map,
               children: [
                 Padding(
                   padding: EdgeInsets.only(left: gutter, right: gutter - 12),
@@ -97,43 +105,66 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 if (section == DashboardSection.map) ...[
-                  Stack(
-                    children: [
-                      Image.asset(
-                        'assets/dashboard/europe.png',
-                        width: double.infinity,
-                        height: (MediaQuery.sizeOf(context).height * .28).clamp(
-                          150,
-                          245,
-                        ),
-                        fit: BoxFit.cover,
-                        semanticLabel: 'Mapa poglądowa Europy',
-                      ),
-                      const Positioned(
-                        right: 6,
-                        bottom: 4,
-                        child: ColoredBox(
-                          color: Color(0xFFFFFEF9),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              'Natural Earth',
-                              style: TextStyle(fontSize: 10),
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 96),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Image.asset(
+                              'assets/dashboard/europe.png',
+                              fit: BoxFit.cover,
+                              semanticLabel: 'Mapa poglądowa Europy',
                             ),
                           ),
-                        ),
+                          const Positioned(
+                            right: 6,
+                            bottom: 4,
+                            child: ColoredBox(
+                              color: Color(0xFFFFFEF9),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Text(
+                                  'Natural Earth',
+                                  style: TextStyle(fontSize: 10),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(gutter, 24, gutter, 6),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Ostatnie podróże',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                    padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                'Ostatnie podróże',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (showAll)
+                            Flexible(
+                              fit: FlexFit.loose,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      _select(context, DashboardSection.trips),
+                                  child: const Text('Zobacz wszystkie'),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -201,6 +232,36 @@ class DashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DashboardBody extends StatelessWidget {
+  const _DashboardBody({required this.fitMap, required this.children});
+  final bool fitMap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!fitMap) {
+      return ListView(
+        padding: const EdgeInsets.only(top: 12, bottom: 24),
+        children: children,
+      );
+    }
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
