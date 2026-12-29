@@ -6,6 +6,33 @@ import 'package:latlong2/latlong.dart';
 
 import 'trip_details.dart';
 
+class TripStopMarker {
+  TripStopMarker(this.position, this.name);
+
+  final LatLng position;
+  final String name;
+  final visits = <int>[];
+
+  String get badge => visits.length <= 2
+      ? visits.join('·')
+      : '${visits.first}+${visits.length - 1}';
+  double get width => math.max(24.0, badge.length * 8.0 + 10);
+
+  static List<TripStopMarker> forStops(List<TripStop> stops) {
+    final groups = <LatLng, TripStopMarker>{};
+    for (final (index, stop) in stops.indexed) {
+      final point = stop.position;
+      if (point == null) continue;
+      final marker = groups.putIfAbsent(
+        point,
+        () => TripStopMarker(point, stop.name),
+      );
+      marker.visits.add(index + 1);
+    }
+    return groups.values.toList();
+  }
+}
+
 void zoomToTripStop(BuildContext context, LatLng position) {
   final map = MapController.of(context);
   map.move(position, map.camera.zoom.clamp(11, 19));
@@ -17,7 +44,7 @@ class TripStopLabels extends StatelessWidget {
     required this.stops,
     this.hasExpandButton = false,
   });
-  final List<TripStop> stops;
+  final List<TripStopMarker> stops;
   final bool hasExpandButton;
 
   @override
@@ -26,19 +53,24 @@ class TripStopLabels extends StatelessWidget {
     final size = camera.nonRotatedSize;
     if (size.width < 40 || size.height < 40) return const SizedBox.shrink();
     final viewport = Offset.zero & size;
-    final visible = <({Offset point, String name, LatLng position})>[];
+    final visible =
+        <({Offset point, String name, LatLng position, double width})>[];
     final world = camera.getWorldWidthAtZoom();
     for (final stop in stops) {
-      if (stop.position case final position?) {
-        var point = camera.latLngToScreenOffset(position);
-        // Match the visible copy of the marker across the date line.
-        if (world > 0) {
-          final copies = ((size.width / 2 - point.dx) / world).round();
-          point = point.translate(copies * world, 0);
-        }
-        if (viewport.contains(point)) {
-          visible.add((point: point, name: stop.name, position: position));
-        }
+      final position = stop.position;
+      var point = camera.latLngToScreenOffset(position);
+      // Match the visible copy of the marker across the date line.
+      if (world > 0) {
+        final copies = ((size.width / 2 - point.dx) / world).round();
+        point = point.translate(copies * world, 0);
+      }
+      if (viewport.contains(point)) {
+        visible.add((
+          point: point,
+          name: stop.name,
+          position: position,
+          width: stop.width,
+        ));
       }
     }
 
@@ -54,7 +86,7 @@ class TripStopLabels extends StatelessWidget {
       Rect.fromLTWH(size.width - 48, 0, 48, 48),
       if (hasExpandButton) Rect.fromLTWH(0, size.height - 48, 48, 48),
       for (final stop in visible)
-        Rect.fromCircle(center: stop.point, radius: 8),
+        Rect.fromCenter(center: stop.point, width: stop.width, height: 24),
     ];
     final labels = <Widget>[];
     for (final stop in visible) {
@@ -74,10 +106,10 @@ class TripStopLabels extends StatelessWidget {
       final left = (x - w / 2).clamp(3.0, size.width - w - 3);
       final top = (y - h / 2).clamp(3.0, size.height - h - 22);
       for (final rect in [
-        Rect.fromLTWH(x + 9, top, w, h),
-        Rect.fromLTWH(x - 9 - w, top, w, h),
-        Rect.fromLTWH(left, y - h - 9, w, h),
-        Rect.fromLTWH(left, y + 9, w, h),
+        Rect.fromLTWH(x + stop.width / 2 + 2, top, w, h),
+        Rect.fromLTWH(x - stop.width / 2 - 2 - w, top, w, h),
+        Rect.fromLTWH(left, y - h - 14, w, h),
+        Rect.fromLTWH(left, y + 14, w, h),
         for (final dx in [x + 7, x - w - 7])
           for (final dy in [y + 8, y - h - 8])
             Rect.fromLTWH(dx.clamp(3.0, size.width - w - 3), dy, w, h),

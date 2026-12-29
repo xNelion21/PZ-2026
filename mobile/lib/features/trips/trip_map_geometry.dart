@@ -43,6 +43,39 @@ List<LatLng> _flightArc(LatLng start, LatLng end) {
 
 typedef TripMapLine = ({TripLeg leg, List<LatLng> points});
 
+typedef DisplayLeg = ({TripMapLine line, bool bothWays});
+
+bool _samePlace(LatLng a, LatLng b) =>
+    (a.latitude - b.latitude).abs() < 1e-8 &&
+    ((a.longitude - b.longitude + 180) % 360 - 180).abs() < 1e-8;
+
+bool _reversePath(TripMapLine a, TripMapLine b) {
+  if (a.leg.transport != b.leg.transport ||
+      a.points.length != b.points.length ||
+      _samePlace(a.points.first, a.points.last)) {
+    return false;
+  }
+  for (var i = 0; i < a.points.length; i++) {
+    if (!_samePlace(a.points[i], b.points[b.points.length - 1 - i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+List<DisplayLeg> overviewLegs(List<TripMapLine> lines) {
+  final display = <DisplayLeg>[];
+  for (final line in lines) {
+    final index = display.indexWhere((item) => _reversePath(item.line, line));
+    if (index < 0) {
+      display.add((line: line, bothWays: false));
+    } else {
+      display[index] = (line: display[index].line, bothWays: true);
+    }
+  }
+  return display;
+}
+
 class TripMapGeometry {
   const TripMapGeometry(this.lines, this.fitPoints, this.missingRoad);
   final List<TripMapLine> lines;
