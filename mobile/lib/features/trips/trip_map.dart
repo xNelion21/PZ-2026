@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +61,7 @@ class TripMap extends ConsumerWidget {
             final selected = geometry.lines
                 .where((line) => line.leg == selectedLeg)
                 .firstOrNull;
+            final overview = overviewLegs(geometry.lines);
             final styles = geometry.lines
                 .map((line) => TransportStyle.fromCode(line.leg.transport))
                 .toSet();
@@ -69,6 +72,7 @@ class TripMap extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(32, 32, 32, 38),
               maxZoom: 13,
             );
+            final markers = TripStopMarker.forStops(trip.stops);
             final map = ClipRRect(
               borderRadius: BorderRadius.circular(fullscreen ? 0 : 8),
               child: FlutterMap(
@@ -90,46 +94,63 @@ class TripMap extends ConsumerWidget {
                   PolylineLayer(
                     simplificationTolerance: 0,
                     polylines: [
-                      for (final line in geometry.lines)
+                      for (final line
+                          in selected == null
+                              ? overview.map((item) => item.line)
+                              : geometry.lines)
                         if (line.leg != selected?.leg)
                           _transportLine(line, muted: selected != null),
                       if (selected != null) _transportLine(selected),
                     ],
                   ),
                   _TransportMarkers(
-                    lines: selected == null ? geometry.lines : [selected],
+                    lines: selected == null
+                        ? overview
+                        : [(line: selected, bothWays: false)],
+                    directional: selected != null,
                   ),
-                  TripStopLabels(
-                    stops: trip.stops,
-                    hasExpandButton: !fullscreen,
-                  ),
+                  TripStopLabels(stops: markers, hasExpandButton: !fullscreen),
                   MarkerLayer(
                     markers: [
-                      for (final stop in trip.stops)
-                        if (stop.position case final point?)
-                          Marker(
-                            point: point,
-                            width: 44,
-                            height: 44,
-                            child: Builder(
-                              builder: (context) => IconButton(
-                                tooltip: 'Przybliż: ${stop.name}',
-                                onPressed: () => zoomToTripStop(context, point),
-                                icon: Container(
-                                  width: 13,
-                                  height: 13,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: colors.primary,
-                                    border: Border.all(
+                      for (final stop in markers)
+                        Marker(
+                          point: stop.position,
+                          width: stop.width < 44 ? 44 : stop.width,
+                          height: 44,
+                          child: Builder(
+                            builder: (context) => IconButton(
+                              padding: EdgeInsets.zero,
+                              tooltip:
+                                  '${stop.name}${stop.visits.first == 1 && stop.visits.last == trip.stops.length && stop.visits.length > 1 ? ' · start i meta' : ''} · przystanki: ${stop.visits.join(', ')}',
+                              onPressed: () =>
+                                  zoomToTripStop(context, stop.position),
+                              icon: Container(
+                                width: stop.width,
+                                height: 24,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: colors.primary,
+                                  border: Border.all(
+                                    color: colors.onPrimary,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    stop.badge,
+                                    style: TextStyle(
                                       color: colors.onPrimary,
-                                      width: 2,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                        ),
                     ],
                   ),
                   Align(
@@ -280,11 +301,22 @@ LatLng _mapPoint(LatLng point) => point.longitude.abs() <= 180
     : LatLng(point.latitude, (point.longitude + 180) % 360 - 180);
 
 class _TransportMarkers extends StatelessWidget {
-  _TransportMarkers({required List<TripMapLine> lines})
-    : symbols = [
-        for (final line in lines) (line: line, position: _middleOfLine(line)),
-      ];
-  final List<({TripMapLine line, LatLng position})> symbols;
+  _TransportMarkers({
+    required List<DisplayLeg> lines,
+    required this.directional,
+  }) : symbols = [
+         for (final item in lines)
+           (
+             line: item.line,
+             bothWays: item.bothWays,
+             middle: _middleOfLine(item.line),
+           ),
+       ];
+  final bool directional;
+  final List<
+    ({TripMapLine line, bool bothWays, ({LatLng point, double angle}) middle})
+  >
+  symbols;
 
   @override
   Widget build(BuildContext context) {
@@ -292,38 +324,51 @@ class _TransportMarkers extends StatelessWidget {
     final markers = <Marker>[];
     for (final symbol in symbols) {
       final points = symbol.line.points;
-      final center = camera.projectAtZoom(symbol.position);
+      final center = camera.projectAtZoom(symbol.middle.point);
       // Leave both city markers visible on short legs, even when zoomed out.
       if ((center - camera.projectAtZoom(points.first)).distance < 30 ||
           (center - camera.projectAtZoom(points.last)).distance < 30) {
         continue;
       }
       final style = TransportStyle.fromCode(symbol.line.leg.transport);
-      final middle = points.length ~/ 2;
-      final angle = style == TransportStyle.plane
-          ? degToRadian(
-              const Distance().bearing(points[middle - 1], points[middle + 1]),
-            )
-          : 0.0;
+      final angle = style == TransportStyle.plane ? symbol.middle.angle : 0.0;
+      final extra = directional || symbol.bothWays;
       markers.add(
         Marker(
-          point: _mapPoint(symbol.position),
-          width: 24,
+          point: _mapPoint(symbol.middle.point),
+          width: extra ? 40 : 24,
           height: 24,
           child: IgnorePointer(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Colors.white,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Transform.rotate(
-                angle: angle,
-                child: Icon(
-                  style.icon,
-                  size: 18,
-                  color: style.color,
-                  semanticLabel: style.label,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Transform.rotate(
+                    angle: angle,
+                    child: Icon(
+                      style.icon,
+                      size: 18,
+                      color: style.color,
+                      semanticLabel: style.label,
+                    ),
+                  ),
+                  if (extra)
+                    Transform.rotate(
+                      angle: directional ? symbol.middle.angle : 0,
+                      child: Icon(
+                        directional ? Icons.arrow_upward : Icons.sync_alt,
+                        size: 15,
+                        color: style.color,
+                        semanticLabel: directional
+                            ? 'Kierunek przejazdu'
+                            : 'Tam i z powrotem',
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -334,9 +379,17 @@ class _TransportMarkers extends StatelessWidget {
   }
 }
 
-LatLng _middleOfLine(TripMapLine line) {
+({LatLng point, double angle}) _middleOfLine(TripMapLine line) {
   final points = line.points;
-  if (line.leg.transport == 'PLANE') return points[points.length ~/ 2];
+  if (line.leg.transport == 'PLANE') {
+    final i = points.length ~/ 2;
+    return (
+      point: points[i],
+      angle: degToRadian(
+        const Distance().bearing(points[i - 1], points[i + 1]),
+      ),
+    );
+  }
   // Measure along the drawn road, whose coordinates may be unevenly spaced.
   const crs = Epsg3857();
   final path = points.map((point) => crs.latLngToOffset(point, 0)).toList();
@@ -352,9 +405,12 @@ LatLng _middleOfLine(TripMapLine line) {
       final longitude =
           points[i].longitude +
           (points[i + 1].longitude - points[i].longitude) * t;
-      return LatLng(crs.offsetToLatLng(pixel, 0).latitude, longitude);
+      return (
+        point: LatLng(crs.offsetToLatLng(pixel, 0).latitude, longitude),
+        angle: (path[i + 1] - path[i]).direction + math.pi / 2,
+      );
     }
     remaining -= length;
   }
-  return points.first;
+  return (point: points.first, angle: 0);
 }

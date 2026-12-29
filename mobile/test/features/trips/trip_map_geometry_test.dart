@@ -31,6 +31,23 @@ TripDetails tripWith(List<LatLng> stops, List<String> modes) =>
     });
 
 void main() {
+  test('Overview keeps opposite flight arcs and distinct roads', () async {
+    const a = LatLng(51, 13), b = LatLng(51, 16);
+    final trip = tripWith([a, b, a, b, a], ['CAR', 'CAR', 'PLANE', 'PLANE']);
+    final geometry = await loadTripGeometry(trip, (start, end) async => [
+      start,
+      if (start == a) const LatLng(51.5, 15),
+      end,
+    ]);
+    final overview = overviewLegs(geometry.lines);
+    expect(geometry.lines, hasLength(4));
+    expect(overview.map((item) => item.bothWays), [false, false, false, false]);
+    final outbound = overview[2].line.points;
+    final inbound = overview[3].line.points;
+    expect(outbound[outbound.length ~/ 2].latitude, greaterThan(a.latitude));
+    expect(inbound[inbound.length ~/ 2].latitude, lessThan(a.latitude));
+  });
+
   test(
     'Flight curves across the date line and fits in a local viewport',
     () async {
