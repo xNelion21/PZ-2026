@@ -9,6 +9,7 @@ import com.pz.pz.model.TripSegment;
 import com.pz.pz.repository.TripRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -21,6 +22,7 @@ public class StatisticsService {
 
     private final TripRepository tripRepository;
 
+    @Transactional(readOnly = true)
     public UserStatisticsResponseDto getUserStatistics(Long userId, Integer year) {
         List<Trip> trips = fetchTrips(userId, year);
 
