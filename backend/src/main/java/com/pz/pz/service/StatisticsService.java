@@ -2,12 +2,12 @@ package com.pz.pz.service;
 
 import com.pz.pz.dto.TransportStatisticsDto;
 import com.pz.pz.dto.UserStatisticsResponseDto;
-import com.pz.pz.model.TransportType;
-import com.pz.pz.model.Trip;
-import com.pz.pz.model.TripPoint;
-import com.pz.pz.model.TripSegment;
+import com.pz.pz.model.*;
 import com.pz.pz.repository.TripRepository;
+import com.pz.pz.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +21,7 @@ public class StatisticsService {
     private static final double EARTH_RADIUS_KM = 6371.0;
 
     private final TripRepository tripRepository;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     public UserStatisticsResponseDto getUserStatistics(Long userId, Integer year) {
@@ -87,6 +88,17 @@ public class StatisticsService {
                 new ArrayList<>(uniqueCountryCodes),
                 transportBreakdown
         );
+    }
+
+    @Transactional(readOnly = true)
+    public UserStatisticsResponseDto getPublicUserStatistics(Long userId, Integer year) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new EntityNotFoundException("User not found with id: " + userId));
+
+        if (!user.isPublic()) {
+            throw new AccessDeniedException("User profile with id " + userId + " is not public");
+        }
+
+         return getUserStatistics(userId, year);
     }
 
     private double calculateHaversineDistanceKm(TripPoint from, TripPoint to) {
