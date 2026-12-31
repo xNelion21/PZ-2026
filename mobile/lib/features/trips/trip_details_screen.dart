@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/api_client_provider.dart';
+import '../../routing/app_routes.dart';
 import 'trip_details.dart';
 import 'transport_style.dart';
 import 'trip_map.dart';
@@ -78,6 +79,15 @@ class _TripDetailsScreenState extends ConsumerState<TripDetailsScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Szczegóły podróży'),
+          actions: [
+            IconButton(
+              tooltip: 'Edytuj podróż',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: deleting
+                  ? null
+                  : () => context.push(AppRoutes.editTrip(widget.id)),
+            ),
+          ],
           leading: BackButton(
             onPressed: deleting ? () {} : () => context.pop(),
           ),

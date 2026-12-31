@@ -8,6 +8,7 @@ import '../core/auth/auth_session.dart';
 import '../features/trips/trip_map.dart';
 import '../features/trips/trip_details.dart';
 import '../features/trips/trip_details_screen.dart';
+import '../features/trips/trip_form_screen.dart';
 import 'app_routes.dart';
 
 GoRouter createAppRouter({
@@ -31,6 +32,10 @@ GoRouter createAppRouter({
       if (session.token != null && (public || path == '/')) {
         return AppRoutes.dashboard;
       }
+      if (path == AppRoutes.dashboard &&
+          state.uri.queryParameters['tab'] == 'add') {
+        return AppRoutes.newTrip;
+      }
       return null;
     },
     routes: [
@@ -47,6 +52,7 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.dashboard,
         routes: [
+          GoRoute(path: 'trips/new', builder: (_, _) => const TripFormScreen()),
           GoRoute(
             path: 'trips/:id',
             redirect: (_, state) =>
@@ -56,6 +62,11 @@ GoRouter createAppRouter({
             builder: (_, state) =>
                 TripDetailsScreen(id: int.parse(state.pathParameters['id']!)),
             routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) =>
+                    TripFormScreen(id: int.parse(state.pathParameters['id']!)),
+              ),
               GoRoute(
                 path: 'map',
                 builder: (_, state) => TripMapScreen(

@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/api_client_provider.dart';
 
+String formatTripDate(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
+
 class TripSummary {
   const TripSummary(this.id, this.title, this.start, this.end);
 
@@ -11,11 +14,9 @@ class TripSummary {
   final DateTime? end;
 
   String get dateLabel {
-    String format(DateTime date) =>
-        '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
     return end == null || end == start
-        ? format(start)
-        : '${format(start)} – ${format(end!)}';
+        ? formatTripDate(start)
+        : '${formatTripDate(start)} – ${formatTripDate(end!)}';
   }
 
   factory TripSummary.fromJson(Map<String, dynamic> json) {

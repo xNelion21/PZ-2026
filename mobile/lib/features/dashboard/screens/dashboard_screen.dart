@@ -30,15 +30,15 @@ class DashboardScreen extends ConsumerWidget {
 
   void _select(BuildContext context, DashboardSection next) {
     if (next == section) return;
+    if (next == DashboardSection.add) {
+      context.push(AppRoutes.newTrip);
+      return;
+    }
     final uri = Uri(
       path: AppRoutes.dashboard,
       queryParameters: next == DashboardSection.map ? null : {'tab': next.name},
     );
-    if (next == DashboardSection.add) {
-      context.push(uri.toString());
-    } else {
-      context.go(uri.toString());
-    }
+    context.go(uri.toString());
   }
 
   @override
@@ -177,8 +177,6 @@ class DashboardScreen extends ConsumerWidget {
                       ? TripList(recent: section == DashboardSection.map)
                       : Text(
                           switch (section) {
-                            DashboardSection.add =>
-                              'Formularz podróży nie jest jeszcze dostępny.',
                             DashboardSection.stats =>
                               'Statystyki nie są jeszcze dostępne.',
                             DashboardSection.discover =>
