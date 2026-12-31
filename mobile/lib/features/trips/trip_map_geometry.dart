@@ -156,27 +156,35 @@ final tripGeometryProvider = FutureProvider.autoDispose
       final client = ref.watch(apiClientProvider);
       final cancel = CancelToken();
       ref.onDispose(cancel.cancel);
-      return loadTripGeometry(trip, (start, end) async {
-        final response = await client.post<Map<String, dynamic>>(
-          '/api/routes/calculate',
-          data: {
-            'points': [
-              for (final point in [start, end])
-                {'latitude': point.latitude, 'longitude': point.longitude},
-            ],
-          },
-          cancelToken: cancel,
-        );
-        final coordinates = response.data?['coordinates'];
-        if (coordinates is! List) {
-          throw const FormatException('Missing coordinates');
-        }
-        return coordinates.map((value) {
-          final point = value is Map<String, dynamic>
-              ? readPosition(value)
-              : null;
-          if (point == null) throw const FormatException('Invalid coordinate');
-          return point;
-        }).toList();
-      });
+      return loadTripGeometry(
+        trip,
+        (start, end) => fetchRoad(client, start, end, cancel),
+      );
     });
+
+Future<List<LatLng>> fetchRoad(
+  Dio client,
+  LatLng start,
+  LatLng end,
+  CancelToken cancel,
+) async {
+  final response = await client.post<Map<String, dynamic>>(
+    '/api/routes/calculate',
+    data: {
+      'points': [
+        for (final point in [start, end])
+          {'latitude': point.latitude, 'longitude': point.longitude},
+      ],
+    },
+    cancelToken: cancel,
+  );
+  final coordinates = response.data?['coordinates'];
+  if (coordinates is! List) {
+    throw const FormatException('Missing coordinates');
+  }
+  return coordinates.map((value) {
+    final point = value is Map<String, dynamic> ? readPosition(value) : null;
+    if (point == null) throw const FormatException('Invalid coordinate');
+    return point;
+  }).toList();
+}

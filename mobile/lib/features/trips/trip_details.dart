@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -57,10 +58,21 @@ class TripDetails {
 }
 
 final tripDetailsProvider = FutureProvider.autoDispose.family<TripDetails, int>(
-  (ref, id) async {
-    final response = await ref
-        .watch(apiClientProvider)
-        .get<Map<String, dynamic>>('/api/trips/$id');
-    return TripDetails.fromJson(response.data!);
+  (ref, id) {
+    final cancel = CancelToken();
+    ref.onDispose(cancel.cancel);
+    return fetchTripDetails(ref.watch(apiClientProvider), id, cancel);
   },
 );
+
+Future<TripDetails> fetchTripDetails(
+  Dio client,
+  int id,
+  CancelToken cancel,
+) async {
+  final response = await client.get<Map<String, dynamic>>(
+    '/api/trips/$id',
+    cancelToken: cancel,
+  );
+  return TripDetails.fromJson(response.data!);
+}
