@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 184" fill="none">
+  <defs>
+    <path id="pine" d="M0 0-7 14h3l-7 13h4l-7 14h12v6h4v-6h12L7 27h4L4 14h3Z"/>
+    <path id="bird" d="M0 0q5-1 8 4 3-5 8-4" stroke="#326350" stroke-width="1.6" stroke-linecap="round"/>
+  </defs>
+  <circle cx="158" cy="93" r="85" fill="#eef2e6"/>
+  <circle cx="196" cy="52" r="24" fill="#f3bd72"/>
+  <path d="M49 73h49M27 81h39m151-37h25m-8 7h30M91 46h23" stroke="#cadbce" stroke-width="3" stroke-linecap="round"/>
+  <use href="#bird" x="119" y="30"/><use href="#bird" transform="translate(141 22) scale(.7)"/>
+  <path d="m88 120 68-62 15 13 12-10 66 59" fill="#a5c7b5"/>
+  <path d="m29 127 48-49 10 5 31-37 67 81" fill="#619982"/>
+  <path d="m90 79 28-33 29 35-20-11-7 9-9-13Z" fill="#fffef9"/>
+  <path d="m104 125 35-36 33 28 44-50 67 59" fill="#397762"/>
+  <path d="m197 89 19-22 24 21-19-7-6 7-6-5Z" fill="#f9f8f2"/>
+  <path d="M33 123q58-35 111-5t132-6l-12 26-106 29-112-23Z" fill="#9dc6a3"/>
+  <path d="M88 124h152l-56 39h-47Z" fill="#cde3da"/>
+  <path d="M24 144q25-30 65-19l59 17q-71-2-26 13l47 16Z" fill="#4a8b6f"/>
+  <path d="M291 136q-60-20-111 11 67-4 0 20Z" fill="#195b48"/>
+  <path d="M141 131h21m6 5h20m-43 13h14" stroke="#fffef9" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#194e40">
+    <use href="#pine" transform="translate(66 77) scale(1.3)"/>
+    <use href="#pine" x="40" y="101"/><use href="#pine" x="91" y="95"/>
+    <use href="#pine" transform="translate(258 83) scale(1.18)"/>
+    <use href="#pine" transform="translate(281 106) scale(.72)"/>
+  </g>
+  <path d="M52 157C9 145 6 92 32 92s20 28 6 19c-17-12 41-37 95-8s86 27 108 2" stroke="#1c5745" stroke-width="1.8" stroke-dasharray="4 5" stroke-linecap="round"/>
+  <path d="M241 106s-18-20-18-33a18 18 0 0 1 36 0c0 13-18 33-18 33Z" fill="#e99149" stroke="#fffef9" stroke-width="3"/>
+  <circle cx="241" cy="73" r="7" fill="#fffef9"/>
+</svg>
