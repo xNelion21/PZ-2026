@@ -86,11 +86,7 @@ class TripMap extends ConsumerWidget {
                   ),
                 ),
                 children: [
-                  Builder(
-                    builder: (context) => MapCamera.of(context).zoom < 6
-                        ? const _BaseTiles('OSMPositronBackground')
-                        : const _BaseTiles('OSMPositronComposite'),
-                  ),
+                  const TripBaseTiles(),
                   PolylineLayer(
                     simplificationTolerance: 0,
                     polylines: [
@@ -99,8 +95,8 @@ class TripMap extends ConsumerWidget {
                               ? overview.map((item) => item.line)
                               : geometry.lines)
                         if (line.leg != selected?.leg)
-                          _transportLine(line, muted: selected != null),
-                      if (selected != null) _transportLine(selected),
+                          transportLine(line, muted: selected != null),
+                      if (selected != null) transportLine(selected),
                     ],
                   ),
                   _TransportMarkers(
@@ -225,6 +221,15 @@ class TripMap extends ConsumerWidget {
   }
 }
 
+class TripBaseTiles extends StatelessWidget {
+  const TripBaseTiles({super.key});
+
+  @override
+  Widget build(BuildContext context) => MapCamera.of(context).zoom < 6
+      ? const _BaseTiles('OSMPositronBackground')
+      : const _BaseTiles('OSMPositronComposite');
+}
+
 class _BaseTiles extends StatelessWidget {
   const _BaseTiles(this.layer);
   final String layer;
@@ -283,7 +288,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   }
 }
 
-Polyline _transportLine(TripMapLine line, {bool muted = false}) {
+Polyline transportLine(TripMapLine line, {bool muted = false}) {
   final style = TransportStyle.fromCode(line.leg.transport);
   return Polyline(
     points: line.points.map(_mapPoint).toList(growable: false),

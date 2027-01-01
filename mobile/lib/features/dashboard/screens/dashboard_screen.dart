@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../routing/app_routes.dart';
 import '../../trips/trip_list.dart';
+import '../../trips/trips_overview_map.dart';
 import '../../trips/trip_summary.dart';
 
 enum DashboardSection {
@@ -105,35 +106,9 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 if (section == DashboardSection.map) ...[
-                  Expanded(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 96),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: Image.asset(
-                              'assets/dashboard/europe.png',
-                              fit: BoxFit.cover,
-                              semanticLabel: 'Mapa poglądowa Europy',
-                            ),
-                          ),
-                          const Positioned(
-                            right: 6,
-                            bottom: 4,
-                            child: ColoredBox(
-                              color: Color(0xFFFFFEF9),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4),
-                                child: Text(
-                                  'Natural Earth',
-                                  style: TextStyle(fontSize: 10),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  // Give the scroll view an intrinsic height without measuring map tiles.
+                  const Expanded(
+                    child: SizedBox(height: 96, child: TripsOverviewMap()),
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 0),

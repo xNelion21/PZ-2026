@@ -13,6 +13,7 @@ import 'package:pz_mobile/features/auth/screens/login_screen.dart';
 import 'package:pz_mobile/features/auth/screens/register_screen.dart';
 import 'package:pz_mobile/features/dashboard/screens/dashboard_screen.dart';
 import 'package:pz_mobile/features/trips/trip_summary.dart';
+import 'package:pz_mobile/features/trips/trips_overview.dart';
 import 'package:pz_mobile/core/theme/app_theme.dart';
 import 'package:pz_mobile/routing/app_router.dart';
 import 'package:pz_mobile/routing/app_routes.dart';
@@ -29,6 +30,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            tripsOverviewProvider.overrideWith(
+              (_, _) => Stream.value(const TripsOverview([], [], 0)),
+            ),
             tripsProvider.overrideWith(
               (_) => [
                 for (final title in [
@@ -120,6 +124,21 @@ void main() {
                 ),
               );
             }
+            return;
+          }
+          if (options.path.startsWith('/api/trips/')) {
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                data: {
+                  'id': int.parse(options.path.split('/').last),
+                  'title': 'Podróż',
+                  'startDate': '2026-01-15',
+                  'points': [],
+                  'segments': [],
+                },
+              ),
+            );
             return;
           }
           await loginResponse.future;

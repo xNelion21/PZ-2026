@@ -6,6 +6,7 @@ import '../features/auth/screens/register_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
 import '../core/auth/auth_session.dart';
 import '../features/trips/trip_map.dart';
+import '../features/trips/trips_overview_map.dart';
 import '../features/trips/trip_details.dart';
 import '../features/trips/trip_details_screen.dart';
 import '../features/trips/trip_form_screen.dart';
@@ -53,6 +54,13 @@ GoRouter createAppRouter({
         path: AppRoutes.dashboard,
         routes: [
           GoRoute(path: 'trips/new', builder: (_, _) => const TripFormScreen()),
+          GoRoute(
+            path: 'map',
+            builder: (_, _) => Scaffold(
+              appBar: AppBar(title: const Text('Mapa podróży')),
+              body: const SafeArea(child: TripsOverviewMap(fullscreen: true)),
+            ),
+          ),
           GoRoute(
             path: 'trips/:id',
             redirect: (_, state) =>
